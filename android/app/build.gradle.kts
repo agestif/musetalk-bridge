@@ -47,7 +47,8 @@ android {
     }
 
     composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.14"
+        // Compose Compiler 1.5.15 = pasangan Kotlin 2.0.x (1.5.14 hanya untuk Kotlin 1.9.x).
+        kotlinCompilerExtensionVersion = "1.5.15"
     }
 
     packaging {
