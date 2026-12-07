@@ -29,7 +29,24 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        # android-actions/setup-android@v3 gagal di runner ini: sdkmanager
+        # tidak menemukan paket 'tools' (paket legacy yang sudah dihapus
+        # Google dari repo SDK), exit code 1. Pakai sdkmanager yang sudah
+        # terpasang di runner dan instal hanya paket yang dibutuhkan
+        # (platform-tools, android-34, build-tools 34.0.0).
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "SDK_ROOT=$SDK_ROOT"
+          CMDLINE=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            CMDLINE="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            CMDLINE=$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)
+          fi
+          echo "Using sdkmanager: $CMDLINE"
+          test -x "$CMDLINE" || { echo "sdkmanager tidak ditemukan"; exit 1; }
+          yes | "$CMDLINE" --licenses || true
+          "$CMDLINE" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
