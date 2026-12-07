@@ -63,5 +63,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: musetalk-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          # working-directory default hanya berlaku untuk step "run", bukan
+          # untuk step "uses". Jadi path di sini dihitung dari root repo,
+          # bukan dari android/. APK hasil build ada di android/app/build/...
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
