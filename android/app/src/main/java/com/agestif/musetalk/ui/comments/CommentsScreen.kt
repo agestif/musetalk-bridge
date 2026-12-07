@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -24,16 +22,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.agestif.musetalk.data.CommentItem
 import com.agestif.musetalk.data.CommentStatus
+import com.agestif.musetalk.ui.components.AvatarCircle
+import com.agestif.musetalk.ui.components.EmptyState
+import com.agestif.musetalk.ui.components.MuseButtonText
+import com.agestif.musetalk.ui.components.MuseOutlinedButtonText
+import com.agestif.musetalk.ui.components.MuseTextField
+import com.agestif.musetalk.ui.components.PlatformBadge
+import com.agestif.musetalk.ui.components.SectionCard
+import com.agestif.musetalk.ui.components.SectionHeader
+import com.agestif.musetalk.ui.components.screenBackgroundBrush
 
 /**
  * Inbox moderasi komentar (satu tempat untuk semua platform).
  * Generik: platform/channel hanya label; nambah platform = data baru,
  * bukan layar baru.
+ * Tampilan: kartu putih bersudut besar ala video, badge platform,
+ * kotak draf abu, tombol ACC hitam + Ubah/Lewati outline. Logika tidak berubah.
  */
 @Composable
 fun CommentsScreen(vm: CommentsViewModel) {
@@ -43,46 +53,55 @@ fun CommentsScreen(vm: CommentsViewModel) {
 
     if (comments.isEmpty()) {
         Column(
-            Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center
+            Modifier.fillMaxSize().background(screenBackgroundBrush()),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Belum ada komentar masuk.", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Agen Muse mengecek komentar tiap ${2} jam (bisa diubah di Pengaturan) " +
-                    "lalu menaruhnya di sini beserta draf balasan. Kamu tinggal ACC, Ubah, atau Lewati.",
-                style = MaterialTheme.typography.bodyMedium
+            EmptyState(
+                title = "Belum ada komentar masuk.",
+                body = "Agen Muse mengecek komentar tiap 2 jam (bisa diubah di Pengaturan) lalu menaruhnya di sini beserta draf balasan. Kamu tinggal ACC, Ubah, atau Lewati."
             )
         }
         return
     }
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxSize().background(screenBackgroundBrush()).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item { Spacer(Modifier.height(4.dp)) }
         item {
-            Text(
-                "Menunggu keputusan (${pending.size})",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 12.dp)
+            SectionHeader(
+                "Komentar",
+                if (pending.isNotEmpty()) "${pending.size} komentar menunggu keputusanmu"
+                else "Semua komentar sudah diputuskan."
             )
         }
-        items(pending, key = { it.id }) { c ->
-            CommentCard(c, vm, editable = true)
+        if (pending.isNotEmpty()) {
+            item {
+                Text(
+                    "Menunggu keputusan (${pending.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            items(pending, key = { it.id }) { c ->
+                CommentCard(c, vm, editable = true)
+            }
         }
         if (done.isNotEmpty()) {
             item {
                 Text(
                     "Sudah diputuskan (${done.size})",
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
             items(done, key = { it.id }) { c ->
                 CommentCard(c, vm, editable = false)
             }
         }
-        item { Spacer(Modifier.height(12.dp)) }
+        item { Spacer(Modifier.height(8.dp)) }
     }
 }
 
@@ -91,59 +110,112 @@ private fun CommentCard(c: CommentItem, vm: CommentsViewModel, editable: Boolean
     var draft by remember(c.id, c.draft) { mutableStateOf(c.draft ?: "") }
     var editing by remember { mutableStateOf(false) }
 
-    Column(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(12.dp)
-    ) {
-        Row {
-            Text(
-                "[${c.platform ?: "?"} / ${c.channel ?: "?"}]",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(c.author ?: "?", style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.weight(1f))
-            Text(statusLabel(c.status), style = MaterialTheme.typography.labelSmall)
+    SectionCard {
+        // Baris atas: avatar + nama + badge platform.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AvatarCircle(name = c.author ?: "?", size = 36.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(c.author ?: "?", style = MaterialTheme.typography.titleSmall)
+                if (!c.channel.isNullOrBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(MaterialTheme.colorScheme.tertiary)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            c.channel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            PlatformBadge(platform = c.platform)
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(10.dp))
         Text(c.text ?: "", style = MaterialTheme.typography.bodyMedium)
         if (!c.url.isNullOrBlank()) {
-            Text(c.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                c.url,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         if (!c.draft.isNullOrBlank() || editing) {
-            Spacer(Modifier.height(8.dp))
-            Text("Draf balasan:", style = MaterialTheme.typography.labelMedium)
-            if (editing) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    maxLines = 4
-                )
-                Row(Modifier.padding(top = 8.dp)) {
-                    Button(onClick = {
-                        vm.approveEdited(c.id, draft)
-                        editing = false
-                    }) { Text("Simpan & ACC") }
-                    Spacer(Modifier.width(8.dp))
-                    OutlinedButton(onClick = { editing = false; draft = c.draft ?: "" }) { Text("Batal") }
+            Spacer(Modifier.height(12.dp))
+            // Kotak draf abu ala video.
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Draf balasan",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (!editing) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.tertiaryContainer
+                            ) {
+                                Text(
+                                    "dibuat AI",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    if (editing) {
+                        MuseTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            maxLines = 4
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row {
+                            MuseButtonText(text = "Simpan & ACC", onClick = {
+                                vm.approveEdited(c.id, draft)
+                                editing = false
+                            })
+                            Spacer(Modifier.width(8.dp))
+                            MuseOutlinedButtonText(text = "Batal", onClick = {
+                                editing = false
+                                draft = c.draft ?: ""
+                            })
+                        }
+                    } else {
+                        Text(c.draft ?: "", style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
-            } else {
-                Text(c.draft ?: "", style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (editable) {
-            Spacer(Modifier.height(8.dp))
+        if (editable && !editing) {
+            Spacer(Modifier.height(12.dp))
             Row {
-                Button(onClick = { vm.approve(c.id) }) { Text("ACC") }
+                MuseButtonText(text = "ACC", onClick = { vm.approve(c.id) })
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { editing = true }) { Text("Ubah") }
+                MuseOutlinedButtonText(text = "Ubah", onClick = { editing = true })
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { vm.skip(c.id) }) { Text("Lewati") }
+                MuseOutlinedButtonText(text = "Lewati", onClick = { vm.skip(c.id) })
             }
+        }
+        if (!editable) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                statusLabel(c.status),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
