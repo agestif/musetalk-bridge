@@ -1,5 +1,6 @@
 package com.agestif.musetalk.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,13 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,15 +22,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.agestif.musetalk.data.AppTheme
 import com.agestif.musetalk.data.SummaryBuilder
+import com.agestif.musetalk.ui.components.MuseButtonText
+import com.agestif.musetalk.ui.components.MuseTextField
+import com.agestif.musetalk.ui.components.SectionHeader
+import com.agestif.musetalk.ui.components.Stepper
+import com.agestif.musetalk.ui.components.ThemeSwatch
+import com.agestif.musetalk.ui.components.screenBackgroundBrush
 
 /**
  * Layar Pengaturan + setup awal app.
  * Semua yang Adna minta diatur di sini (bukan diputusin saat build):
  * koneksi Supabase, peran agen, isi ringkasan pagi, channel,
  * interval cek komentar, tema.
+ * Tampilan: kartu section bersudut besar, field berisi, swatch tema mini
+ * ala video, tombol pill. Logika tidak berubah.
  */
 @Composable
 fun SettingsScreen(vm: SettingsViewModel) {
@@ -55,97 +61,163 @@ fun SettingsScreen(vm: SettingsViewModel) {
     var sections by remember(settings.morningSummarySections) { mutableStateOf(settings.morningSummarySections) }
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        Modifier.fillMaxSize().background(screenBackgroundBrush()).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item { Spacer(Modifier.height(4.dp)) }
+
+        // --- Koneksi Supabase ---
         item {
-            Text("Koneksi Supabase", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-            Text(
-                "Alamat dan kunci anon dari Project Settings > API. Jangan pernah pakai kunci service role.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("Alamat Supabase (https://….supabase.co)") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = anonKey, onValueChange = { anonKey = it }, label = { Text("Kunci Anon") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nama kamu") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = role, onValueChange = { role = it }, label = { Text("Peran kamu (mis. Owner)") }, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(4.dp))
-            Button(onClick = {
-                vm.saveConnection(url, anonKey, name, role)
-            }) { Text("Simpan dan Hubungkan") }
-            if (saved) {
-                Text("Tersimpan.", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        item {
-            Text("Tema", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-            Row {
-                for (t in AppTheme.entries) {
-                    OutlinedButton(
-                        onClick = { vm.saveTheme(t) },
-                        modifier = Modifier.padding(end = 4.dp)
-                    ) { Text(themeLabel(t)) }
-                }
-            }
-            Text("Tema aktif: ${themeLabel(settings.theme)}", style = MaterialTheme.typography.bodySmall)
-        }
-        item {
-            Text("Cek komentar", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { interval = (interval - 1).coerceAtLeast(1); vm.saveCommentInterval(interval) }) { Text("−") }
-                Spacer(Modifier.width(8.dp))
-                Text("Tiap $interval jam", style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { interval = (interval + 1).coerceAtMost(24); vm.saveCommentInterval(interval) }) { Text("+") }
-            }
-            Text("Agen Muse mengecek komentar baru tiap interval ini.", style = MaterialTheme.typography.bodySmall)
-        }
-        item {
-            Text("Ringkasan pagi jam 07.00", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Aktif", modifier = Modifier.weight(1f))
-                Switch(checked = summaryOn, onCheckedChange = {
-                    summaryOn = it
-                    vm.saveMorningSummary(it, sections)
-                })
-            }
-            Text("Isi ringkasan (pilih yang mau masuk):", style = MaterialTheme.typography.bodySmall)
-            for (sec in SummaryBuilder.Section.entries) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
-                        checked = sec.key in sections,
-                        onCheckedChange = { checked ->
-                            sections = if (checked) sections + sec.key else sections - sec.key
-                            vm.saveMorningSummary(summaryOn, sections)
-                        }
+            SectionCard {
+                SectionHeader(
+                    "Koneksi Supabase",
+                    "Alamat dan kunci anon dari Project Settings > API. Jangan pernah pakai kunci service role."
+                )
+                Spacer(Modifier.height(12.dp))
+                MuseTextField(value = url, onValueChange = { url = it }, label = "Alamat Supabase (https://….supabase.co)")
+                Spacer(Modifier.height(10.dp))
+                MuseTextField(
+                    value = anonKey,
+                    onValueChange = { anonKey = it },
+                    label = "Kunci Anon",
+                    visualTransformation = PasswordVisualTransformation()
+                )
+                Spacer(Modifier.height(10.dp))
+                MuseTextField(value = name, onValueChange = { name = it }, label = "Nama kamu")
+                Spacer(Modifier.height(10.dp))
+                MuseTextField(value = role, onValueChange = { role = it }, label = "Peran kamu (mis. Owner)")
+                Spacer(Modifier.height(14.dp))
+                MuseButtonText(
+                    text = "Simpan dan Hubungkan",
+                    onClick = { vm.saveConnection(url, anonKey, name, role) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (saved) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Tersimpan.",
+                        color = MaterialTheme.colorScheme.tertiary,
+                        style = MaterialTheme.typography.bodySmall
                     )
-                    Text(sec.label)
                 }
             }
         }
+
+        // --- Tema ---
         item {
-            Text("Channel yang dimoderasi", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-            Text("Pisahkan dengan koma. Channel diatur di sini, bukan hardcode.", style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = channels,
-                onValueChange = { channels = it },
-                label = { Text("mis. the6clips, zona.market7") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Button(onClick = { vm.saveChannels(channels) }) { Text("Simpan Channel") }
+            SectionCard {
+                SectionHeader("Tema", "Warna tema ikut ke semua layar.")
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    for (t in AppTheme.entries) {
+                        ThemeSwatch(
+                            theme = t,
+                            label = themeLabel(t),
+                            selected = settings.theme == t,
+                            onClick = { vm.saveTheme(t) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Tema aktif: ${themeLabel(settings.theme)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
+
+        // --- Cek komentar ---
         item {
-            Text("Peran agen (setup awal)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-            Text("Satu baris per agen, format Nama=Peran.", style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = roles,
-                onValueChange = { roles = it },
-                label = { Text("mis.\nZoppo=Otak\nBodhi=Builder") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3
-            )
-            Button(onClick = { vm.saveRoles(roles) }) { Text("Simpan Peran") }
-            Spacer(Modifier.height(16.dp))
+            SectionCard {
+                SectionHeader("Cek komentar", "Agen Muse mengecek komentar baru tiap interval ini.")
+                Spacer(Modifier.height(12.dp))
+                Stepper(
+                    valueText = "Tiap $interval jam",
+                    onDecrease = { interval = (interval - 1).coerceAtLeast(1); vm.saveCommentInterval(interval) },
+                    onIncrease = { interval = (interval + 1).coerceAtMost(24); vm.saveCommentInterval(interval) }
+                )
+            }
         }
+
+        // --- Ringkasan pagi ---
+        item {
+            SectionCard {
+                SectionHeader("Ringkasan pagi jam 07.00")
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Aktif", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Switch(checked = summaryOn, onCheckedChange = {
+                        summaryOn = it
+                        vm.saveMorningSummary(it, sections)
+                    })
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Isi ringkasan (pilih yang mau masuk):",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                for (sec in SummaryBuilder.Section.entries) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = sec.key in sections,
+                            onCheckedChange = { checked ->
+                                sections = if (checked) sections + sec.key else sections - sec.key
+                                vm.saveMorningSummary(summaryOn, sections)
+                            }
+                        )
+                        Text(sec.label, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+
+        // --- Channel ---
+        item {
+            SectionCard {
+                SectionHeader("Channel yang dimoderasi", "Pisahkan dengan koma. Channel diatur di sini, bukan hardcode.")
+                Spacer(Modifier.height(12.dp))
+                MuseTextField(
+                    value = channels,
+                    onValueChange = { channels = it },
+                    label = "mis. the6clips, zona.market7"
+                )
+                Spacer(Modifier.height(12.dp))
+                MuseButtonText(
+                    text = "Simpan Channel",
+                    onClick = { vm.saveChannels(channels) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        // --- Peran agen ---
+        item {
+            SectionCard {
+                SectionHeader("Peran agen (setup awal)", "Satu baris per agen, format Nama=Peran.")
+                Spacer(Modifier.height(12.dp))
+                MuseTextField(
+                    value = roles,
+                    onValueChange = { roles = it },
+                    label = "mis.\nZoppo=Otak\nBodhi=Builder",
+                    minLines = 3,
+                    maxLines = 6
+                )
+                Spacer(Modifier.height(12.dp))
+                MuseButtonText(
+                    text = "Simpan Peran",
+                    onClick = { vm.saveRoles(roles) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        item { Spacer(Modifier.height(8.dp)) }
     }
 }
 
