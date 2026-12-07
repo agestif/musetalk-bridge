@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
+    // Wajib sejak Kotlin 2.0: Compose Compiler lewat plugin (gantikan composeOptions).
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -46,10 +48,8 @@ android {
         buildConfig = true
     }
 
-    composeOptions {
-        // Compose Compiler 1.5.15 = pasangan Kotlin 2.0.x (1.5.14 hanya untuk Kotlin 1.9.x).
-        kotlinCompilerExtensionVersion = "1.5.15"
-    }
+    // composeOptions dihapus: sejak Kotlin 2.0, versi Compose Compiler diatur
+    // oleh plugin org.jetbrains.kotlin.plugin.compose, bukan di sini.
 
     packaging {
         resources {
