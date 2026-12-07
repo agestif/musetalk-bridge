@@ -2,7 +2,6 @@ package com.agestif.musetalk.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,21 +25,23 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.agestif.musetalk.data.AppTheme
 import com.agestif.musetalk.data.SummaryBuilder
+import com.agestif.musetalk.ui.components.MiniLabel
 import com.agestif.musetalk.ui.components.MuseButtonText
 import com.agestif.musetalk.ui.components.MuseTextField
 import com.agestif.musetalk.ui.components.SectionCard
 import com.agestif.musetalk.ui.components.SectionHeader
 import com.agestif.musetalk.ui.components.Stepper
+import com.agestif.musetalk.ui.components.ThemePreviewCard
 import com.agestif.musetalk.ui.components.ThemeSwatch
-import com.agestif.musetalk.ui.components.screenBackgroundBrush
 
 /**
  * Layar Pengaturan + setup awal app.
  * Semua yang Adna minta diatur di sini (bukan diputusin saat build):
  * koneksi Supabase, peran agen, isi ringkasan pagi, channel,
  * interval cek komentar, tema.
- * Tampilan: kartu section bersudut besar, field berisi, swatch tema mini
- * ala video, tombol pill. Logika tidak berubah.
+ * Tampilan JIPLAKAN video: section "Tema & warna" dengan preview mini-chat
+ * + swatch kartu mini + centang, kartu section putih bersudut besar,
+ * field berisi, tombol pill. Logika tidak berubah.
  */
 @Composable
 fun SettingsScreen(vm: SettingsViewModel) {
@@ -62,7 +63,8 @@ fun SettingsScreen(vm: SettingsViewModel) {
     var sections by remember(settings.morningSummarySections) { mutableStateOf(settings.morningSummarySections) }
 
     LazyColumn(
-        Modifier.fillMaxSize().background(screenBackgroundBrush()).padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Spacer(Modifier.height(4.dp)) }
@@ -104,11 +106,15 @@ fun SettingsScreen(vm: SettingsViewModel) {
             }
         }
 
-        // --- Tema ---
+        // --- Tema & warna (video) ---
         item {
             SectionCard {
-                SectionHeader("Tema", "Warna tema ikut ke semua layar.")
+                SectionHeader("Tema & warna", "Langsung kelihatan hasilnya.")
                 Spacer(Modifier.height(12.dp))
+                ThemePreviewCard()
+                Spacer(Modifier.height(14.dp))
+                MiniLabel("Pilih Tema")
+                Spacer(Modifier.height(10.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -123,6 +129,12 @@ fun SettingsScreen(vm: SettingsViewModel) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
+                Text(
+                    "Warna tema ikut ke semua layar chat, Komentar, Dashboard.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
                 Text(
                     "Tema aktif: ${themeLabel(settings.theme)}",
                     style = MaterialTheme.typography.bodySmall,
