@@ -7,20 +7,31 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -131,18 +142,41 @@ private fun MuseTalkNav(app: MuseTalkApp, settings: AppSettings) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    )
+                },
                 actions = {
                     if (route != Destinations.SEARCH) {
-                        IconButton(onClick = { navController.navigate(Destinations.SEARCH) }) {
-                            Text("Cari", color = MaterialTheme.colorScheme.primary)
+                        Surface(
+                            onClick = { navController.navigate(Destinations.SEARCH) },
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(end = 12.dp)
+                        ) {
+                            Text(
+                                "Cari",
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
                         }
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 0.dp
+            ) {
                 navItem("Ruangan", Destinations.ROOM, route, navController)
                 navItem("Komentar", Destinations.COMMENTS, route, navController)
                 navItem("Jadwal", Destinations.SCHEDULE, route, navController)
@@ -173,8 +207,9 @@ private fun androidx.compose.foundation.layout.RowScope.navItem(
     current: String,
     navController: androidx.navigation.NavController
 ) {
+    val selected = current == dest
     NavigationBarItem(
-        selected = current == dest,
+        selected = selected,
         onClick = {
             navController.navigate(dest) {
                 popUpTo(Destinations.ROOM) { saveState = true }
@@ -182,7 +217,28 @@ private fun androidx.compose.foundation.layout.RowScope.navItem(
                 restoreState = true
             }
         },
-        icon = { Text(if (current == dest) "●" else "○") },
-        label = { Text(label) }
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.outline
+                    ),
+                contentAlignment = Alignment.Center
+            ) {}
+        },
+        label = {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                )
+            )
+        },
+        colors = NavigationBarItemDefaults.colors(
+            indicatorColor = MaterialTheme.colorScheme.primaryContainer
+        )
     )
 }
