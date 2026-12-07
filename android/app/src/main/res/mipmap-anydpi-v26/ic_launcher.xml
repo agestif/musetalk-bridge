@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/black" />
+    <foreground>
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <!-- Simple speech-bubble mark for Muse Talk: a rounded bubble + three dots. -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M54,20c-19,0 -34,13 -34,30c0,9 4,17 11,22l-3,12l13,-7c4,1 8,2 13,2c19,0 34,-13 34,-30S73,20 54,20z" />
+            <path
+                android:fillColor="#111111"
+                android:pathData="M40,49m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+            <path
+                android:fillColor="#111111"
+                android:pathData="M54,49m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+            <path
+                android:fillColor="#111111"
+                android:pathData="M68,49m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+        </vector>
+    </foreground>
+</adaptive-icon>
