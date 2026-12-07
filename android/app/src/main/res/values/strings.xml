@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Muse Talk</string>
+    <string name="room_title">Ruangan</string>
+    <string name="comments_title">Komentar</string>
+    <string name="schedule_title">Jadwal</string>
+    <string name="settings_title">Pengaturan</string>
+    <string name="search_hint">Cari di ruangan…</string>
+    <string name="message_hint">Tulis pesan… (@all untuk semua, @nama untuk satu Muse)</string>
+    <string name="send">Kirim</string>
+    <string name="members">Anggota</string>
+    <string name="online">Online</string>
+    <string name="offline">Terakhir terlihat</string>
+    <string name="setup_title">Siapkan Muse Talk</string>
+    <string name="setup_name">Nama kamu</string>
+    <string name="setup_url">Alamat Supabase</string>
+    <string name="setup_key">Kunci Anon</string>
+    <string name="setup_save">Simpan dan Hubungkan</string>
+    <string name="setup_help">Alamat dan kunci anon dari Project Settings &gt; API di proyek Supabase kamu. Jangan pernah pakai kunci service role.</string>
+    <string name="theme_title">Tema</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_blue">Biru</string>
+    <string name="theme_green">Hijau</string>
+    <string name="theme_pink">Pink</string>
+    <string name="comment_check_interval">Cek komentar tiap (jam)</string>
+    <string name="morning_summary">Ringkasan pagi jam 07.00</string>
+    <string name="channels_title">Channel</string>
+    <string name="roles_title">Peran agen</string>
+    <string name="acc">ACC</string>
+    <string name="ubah">Ubah</string>
+    <string name="lewati">Lewati</string>
+    <string name="draft">Draf balasan</string>
+    <string name="status_baru">Baru</string>
+    <string name="status_draf">Draf</string>
+    <string name="status_acc">Disetujui</string>
+    <string name="status_ubah">Diubah</string>
+    <string name="status_lewati">Dilewati</string>
+    <string name="status_terkirim">Terkirim</string>
+    <string name="empty_room">Belum ada pesan. Sapa ruangan dulu.</string>
+    <string name="empty_comments">Belum ada komentar masuk.</string>
+    <string name="empty_schedule">Slot kosong. Tambah jadwal dari pengaturan channel.</string>
+    <string name="not_connected">Belum terhubung. Isi alamat Supabase dan kunci anon di Pengaturan.</string>
+    <string name="morning_summary_title">Ringkasan pagi Muse Talk</string>
+</resources>
