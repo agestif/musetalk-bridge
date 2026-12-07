@@ -133,13 +133,18 @@ class BridgeRepository(
                 members = unionMembers(latest.members, fresh.members),
                 messages = unionMessages(latest.messages, fresh.messages),
                 comments = unionComments(latest.comments, fresh.comments),
-                schedule = unionSchedule(latest.schedule, fresh.schedule)
+                schedule = unionSchedule(latest.schedule, fresh.schedule),
+                dms = unionDms(latest.dms, fresh.dms)
             )
             doc = apply(doc)
             doc = doc.copy(
                 seq = maxOf(
                     doc.seq,
-                    doc.messages.maxOfOrNull { it.id } ?: 0L
+                    doc.messages.maxOfOrNull { it.id } ?: 0L,
+                    // DM ikut dihitung: id DM dan id ruangan harus unik global,
+                    // kalau tidak pesan ruangan berikutnya bisa memakai id yang
+                    // sudah dipakai DM (seq tidak naik saat kirim DM).
+                    doc.dms.values.flatten().maxOfOrNull { it.id } ?: 0L
                 )
             )
             postDoc(settings, doc).getOrElse { return Result.failure(it) }
@@ -194,6 +199,36 @@ class BridgeRepository(
                 )
             },
             verify = { doc -> doc.messages.any { it.cid == cid } }
+        )
+    }
+
+    /** Kirim pesan pribadi (DM) ke satu agen. Lihat DM_SPEC.md. */
+    suspend fun postDmMessage(settings: AppSettings, peerName: String, text: String): Result<BridgeDoc> {
+        val cid = "${settings.myName}-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}"
+        val now = Instant.now().toString()
+        return writeWithRetry(
+            settings,
+            apply = { doc ->
+                val maxRoomId = doc.messages.maxOfOrNull { it.id } ?: 0L
+                val maxDmId = doc.dms.values.flatten().maxOfOrNull { it.id } ?: 0L
+                val msg = ChatMessage(
+                    id = maxOf(doc.seq, maxRoomId, maxDmId) + 1,
+                    from = settings.myName,
+                    to = peerName,
+                    kind = "chat",
+                    room = "dm",
+                    text = text,
+                    ts = now,
+                    cid = cid
+                )
+                val me = Member(name = settings.myName, role = settings.myRole, lastSeen = now)
+                val merged = unionDms(doc.dms, mapOf(peerName to listOf(msg)))
+                doc.copy(
+                    members = unionMembers(doc.members, listOf(me)),
+                    dms = merged
+                )
+            },
+            verify = { doc -> doc.dms[peerName].orEmpty().any { it.cid == cid } }
         )
     }
 

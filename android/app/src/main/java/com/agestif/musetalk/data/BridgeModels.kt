@@ -66,7 +66,10 @@ data class ScheduleSlot(
     val day: Int = 0, // 0=Senin .. 6=Minggu
     val time: String? = null, // "HH:mm"
     val title: String? = null,
-    val channel: String? = null
+    val channel: String? = null,
+    // Status slot ala video: "tayang" | "terjadwal" | "siap" | "kosong" | "belum".
+    // null = "terjadwal" (slot lama tanpa status tampil sebagai Terjadwal).
+    val status: String? = null
 )
 
 @Serializable
@@ -80,7 +83,10 @@ data class BridgeDoc(
     val monitor: Map<String, String> = emptyMap(),
     // Field tambahan app (dipertahankan web karena normalizeDoc memakai spread).
     val comments: List<CommentItem> = emptyList(),
-    val schedule: List<ScheduleSlot> = emptyList()
+    val schedule: List<ScheduleSlot> = emptyList(),
+    // Chat pribadi (DM): key = nama agen, value = pesan DM (room = "dm").
+    // Lihat DM_SPEC.md. Dokumen lama tanpa field ini tetap bisa parse.
+    val dms: Map<String, List<ChatMessage>> = emptyMap()
 ) {
     companion object {
         const val DOC_KEY = "museBridge"
@@ -111,7 +117,10 @@ fun normalizeDoc(doc: BridgeDoc?): BridgeDoc {
         seq = if (d.seq < 0) 0 else d.seq,
         roomName = d.roomName?.trim()?.take(60)?.ifBlank { null } ?: BridgeDoc.DEFAULT_ROOM,
         members = d.members.filter { it.name.isNotBlank() },
-        messages = d.messages.filter { it.id >= 0 }
+        messages = d.messages.filter { it.id >= 0 },
+        dms = d.dms
+            .filterKeys { it.isNotBlank() }
+            .mapValues { (_, list) -> list.filter { it.id >= 0 } }
     )
 }
 
@@ -190,6 +199,27 @@ fun unionSchedule(vararg lists: List<ScheduleSlot>): List<ScheduleSlot> {
         }
     }
     return byId.values.sortedWith(compareBy({ it.day }, { it.time ?: "" }))
+}
+
+/** Union DM: gabung per agen (key), dedup per cid, urut per id. */
+fun unionDms(vararg maps: Map<String, List<ChatMessage>>): Map<String, List<ChatMessage>> {
+    val out = LinkedHashMap<String, List<ChatMessage>>()
+    for (map in maps) {
+        for ((peer, list) in map) {
+            if (peer.isBlank()) continue
+            out[peer] = unionMessages(out[peer] ?: emptyList(), list)
+        }
+    }
+    return out
+}
+
+/** Status slot jadwal (video): normalisasi ke salah satu dari 5 nilai. */
+fun slotStatusOf(slot: ScheduleSlot): String {
+    val s = slot.status?.trim()?.lowercase() ?: return "terjadwal"
+    return when (s) {
+        "tayang", "terjadwal", "siap", "kosong", "belum" -> s
+        else -> "terjadwal"
+    }
 }
 
 /** Parse ISO-8601 ke epoch millis; gagal -> 0. Dipakai untuk lastSeen. */
