@@ -28,6 +28,7 @@ import com.agestif.musetalk.data.AppTheme
 import com.agestif.musetalk.data.SummaryBuilder
 import com.agestif.musetalk.ui.components.MuseButtonText
 import com.agestif.musetalk.ui.components.MuseTextField
+import com.agestif.musetalk.ui.components.SectionCard
 import com.agestif.musetalk.ui.components.SectionHeader
 import com.agestif.musetalk.ui.components.Stepper
 import com.agestif.musetalk.ui.components.ThemeSwatch
