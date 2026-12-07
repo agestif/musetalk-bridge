@@ -16,163 +16,209 @@ import androidx.compose.ui.unit.sp
 import com.agestif.musetalk.data.AppTheme
 
 /**
- * Tema Muse Talk — mengikuti bahasa desain video referensi "Muse Talk" by Ler:
- * latar lembut, kartu putih/gelap bersudut besar, tombol aksi gelap (Terang) /
- * terang (Gelap) seperti tombol ACC hitam di video, aksen merah untuk badge
- * (YouTube / notifikasi), judul besar ekstra tebal, semua kontrol berbentuk pill.
+ * Tema Muse Talk — JIPLAKAN video referensi "Muse Talk" by Ler.
+ * Warna disampel dari frame video (lihat VIDEO_DESIGN_SPEC.md):
  *
- * 5 tema: Terang, Gelap, Biru, Hijau, Pink. Terang & Gelap monokrom + merah
- * (seperti video); Biru/Hijau/Pink punya aksen vivid masing-masing.
- * Setiap tema adalah ColorScheme penuh supaya kontras teks tetap aman.
+ * - Latar app Terang: PUTIH nyaris murni #FAFAFA, kartu putih, panel abu
+ *   #F0F0F0, teks hitam #111111, tombol aksi hitam, aksen merah #F43F3F.
+ * - Gelap: latar #121212, kartu #1E1E1E (bukan #0A0A0E).
+ * - Biru / Hijau / Pink di video = latar PUTIH + aksen warna (BUKAN latar
+ *   gelap). Hanya Gelap yang latar hitam.
+ * - Latar DATAR, tanpa gradient.
  */
+
+/** Palet tetap video (sama di semua tema). */
+object VideoPalette {
+    /** Highlight kuning pucat untuk @mention di teks dan kata cocok di Cari. */
+    val YellowHighlight = Color(0xFFFDE68A)
+    /** Dot online hijau (sampel frame: #35A366). */
+    val GreenOnline = Color(0xFF35A366)
+    /** Teks status hijau gelap ("ACC · dikirim dalam beberapa menit"). */
+    val GreenStatusText = Color(0xFF2E7D32)
+    /** Merah badge angka / "Kosong" (sampel frame: #F83C3D). */
+    val RedBadge = Color(0xFFF43F3F)
+    /** Merah badge YOUTUBE (sampel frame: #DD3238). */
+    val YoutubeRed = Color(0xFFE03131)
+    /** Teks merah banner slot kosong. */
+    val RedText = Color(0xFFDC2626)
+    /** Latar banner slot kosong (merah muda sangat muda). */
+    val RedBannerBg = Color(0xFFFFF0F0)
+    /** Abu slot "Terjadwal" di grid jadwal. */
+    val SlotScheduled = Color(0xFF9CA3AF)
+    /** Abu sangat muda slot "Belum" di grid jadwal. */
+    val SlotEmpty = Color(0xFFE5E7EB)
+    /** Gradasi ungu lock screen ringkasan pagi (bukan warna app). */
+    val LockTop = Color(0xFF383860)
+    val LockBottom = Color(0xFF685080)
+
+    /** Warna dot anggota (hue dari video: cokelat, ungu, biru, merah, ...). */
+    private val MemberColors = listOf(
+        Color(0xFFB45309),
+        Color(0xFF7C3AED),
+        Color(0xFF2563EB),
+        Color(0xFFE5484D),
+        Color(0xFF059669),
+        Color(0xFFEA580C)
+    )
+
+    /** Warna dot yang stabil per nama (hash nama -> palet tetap). */
+    fun memberColor(name: String): Color {
+        val idx = (name.hashCode() and 0x7FFFFFFF) % MemberColors.size
+        return MemberColors[idx]
+    }
+}
+
 private val LightScheme = lightColorScheme(
-    primary = Color(0xFF131318),
+    primary = Color(0xFF111111),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE7E7EC),
-    onPrimaryContainer = Color(0xFF131318),
-    secondary = Color(0xFF6B6B76),
+    primaryContainer = Color(0xFFE5E5E5),
+    onPrimaryContainer = Color(0xFF111111),
+    secondary = Color(0xFF6B7280),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFEDEDF2),
+    secondaryContainer = Color(0xFFF0F0F0),
     onSecondaryContainer = Color(0xFF3A3A44),
-    tertiary = Color(0xFFE5484D),
+    tertiary = Color(0xFFF43F3F),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFDECEC),
-    onTertiaryContainer = Color(0xFF7A1F22),
-    background = Color(0xFFF4F4F8),
-    onBackground = Color(0xFF131318),
+    tertiaryContainer = Color(0xFFFFF0F0),
+    onTertiaryContainer = Color(0xFFB91C1C),
+    background = Color(0xFFFAFAFA),
+    onBackground = Color(0xFF111111),
     surface = Color.White,
-    onSurface = Color(0xFF131318),
-    surfaceVariant = Color(0xFFEDEDF2),
-    onSurfaceVariant = Color(0xFF6B6B76),
+    onSurface = Color(0xFF111111),
+    surfaceVariant = Color(0xFFF0F0F0),
+    onSurfaceVariant = Color(0xFF6B7280),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF7F7FA),
-    surfaceContainer = Color(0xFFEFEFF3),
-    surfaceContainerHigh = Color(0xFFE9E9EE),
-    surfaceContainerHighest = Color(0xFFE3E3E9),
-    outline = Color(0xFFE0E0E7),
-    outlineVariant = Color(0xFFEDEDF2),
-    error = Color(0xFFD92D20),
+    surfaceContainerLow = Color(0xFFFAFAFA),
+    surfaceContainer = Color(0xFFF0F0F0),
+    surfaceContainerHigh = Color(0xFFE8E8E8),
+    surfaceContainerHighest = Color(0xFFE0E0E0),
+    outline = Color(0xFFE5E5E5),
+    outlineVariant = Color(0xFFEFEFEF),
+    error = Color(0xFFDC2626),
     onError = Color.White
 )
 
 private val DarkScheme = darkColorScheme(
-    primary = Color(0xFFF2F2F5),
-    onPrimary = Color(0xFF131318),
-    primaryContainer = Color(0xFF2C2C35),
-    onPrimaryContainer = Color(0xFFF2F2F5),
-    secondary = Color(0xFFA1A1AD),
-    onSecondary = Color(0xFF131318),
-    secondaryContainer = Color(0xFF26262E),
+    primary = Color(0xFFF5F5F5),
+    onPrimary = Color(0xFF111111),
+    primaryContainer = Color(0xFF2A2A2A),
+    onPrimaryContainer = Color(0xFFF5F5F5),
+    secondary = Color(0xFFA1A1AA),
+    onSecondary = Color(0xFF111111),
+    secondaryContainer = Color(0xFF2A2A2A),
     onSecondaryContainer = Color(0xFFD9D9E0),
     tertiary = Color(0xFFFF5A5F),
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFF3A1013),
     onTertiaryContainer = Color(0xFFFFD7D8),
-    background = Color(0xFF0A0A0E),
-    onBackground = Color(0xFFF2F2F5),
-    surface = Color(0xFF15151B),
-    onSurface = Color(0xFFF2F2F5),
-    surfaceVariant = Color(0xFF22222A),
-    onSurfaceVariant = Color(0xFFA1A1AD),
-    surfaceContainerLowest = Color(0xFF08080B),
-    surfaceContainerLow = Color(0xFF101015),
-    surfaceContainer = Color(0xFF1A1A21),
-    surfaceContainerHigh = Color(0xFF232329),
-    surfaceContainerHighest = Color(0xFF2D2D36),
-    outline = Color(0xFF33333D),
-    outlineVariant = Color(0xFF232329),
+    background = Color(0xFF121212),
+    onBackground = Color(0xFFF5F5F5),
+    surface = Color(0xFF1E1E1E),
+    onSurface = Color(0xFFF5F5F5),
+    surfaceVariant = Color(0xFF2A2A2A),
+    onSurfaceVariant = Color(0xFFA1A1AA),
+    surfaceContainerLowest = Color(0xFF0A0A0A),
+    surfaceContainerLow = Color(0xFF181818),
+    surfaceContainer = Color(0xFF1E1E1E),
+    surfaceContainerHigh = Color(0xFF2A2A2A),
+    surfaceContainerHighest = Color(0xFF333333),
+    outline = Color(0xFF333333),
+    outlineVariant = Color(0xFF262626),
     error = Color(0xFFFF6B6B),
-    onError = Color(0xFF131318)
+    onError = Color(0xFF111111)
 )
 
-private val BlueScheme = darkColorScheme(
-    primary = Color(0xFF5EA8FF),
-    onPrimary = Color(0xFF001D35),
-    primaryContainer = Color(0xFF0B3D91),
-    onPrimaryContainer = Color(0xFFD3E3FD),
-    secondary = Color(0xFF8FB8F5),
-    onSecondary = Color(0xFF001D35),
-    secondaryContainer = Color(0xFF12294F),
-    onSecondaryContainer = Color(0xFFD3E3FD),
-    tertiary = Color(0xFF6EE7B7),
-    onTertiary = Color(0xFF052E1B),
-    tertiaryContainer = Color(0xFF065F46),
-    onTertiaryContainer = Color(0xFFD1FAE5),
-    background = Color(0xFF06122B),
-    onBackground = Color(0xFFE3F0FF),
-    surface = Color(0xFF0A1E44),
-    onSurface = Color(0xFFE3F0FF),
-    surfaceVariant = Color(0xFF12294F),
-    onSurfaceVariant = Color(0xFF9DBFE8),
-    surfaceContainerLowest = Color(0xFF040D1F),
-    surfaceContainerLow = Color(0xFF081733),
-    surfaceContainer = Color(0xFF0D2248),
-    surfaceContainerHigh = Color(0xFF12294F),
-    surfaceContainerHighest = Color(0xFF17305C),
-    outline = Color(0xFF2C4A73),
-    outlineVariant = Color(0xFF12294F),
-    error = Color(0xFFFF8A80),
-    onError = Color(0xFF3B0A0A)
+/** Biru di video: latar PUTIH + aksen biru (bukan latar gelap). */
+private val BlueScheme = lightColorScheme(
+    primary = Color(0xFF2563EB),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDBEAFE),
+    onPrimaryContainer = Color(0xFF1E3A8A),
+    secondary = Color(0xFF3B82F6),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE8F0F8),
+    onSecondaryContainer = Color(0xFF1E3A8A),
+    tertiary = Color(0xFFF43F3F),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFF0F0),
+    onTertiaryContainer = Color(0xFFB91C1C),
+    background = Color(0xFFFAFAFA),
+    onBackground = Color(0xFF111111),
+    surface = Color.White,
+    onSurface = Color(0xFF111111),
+    surfaceVariant = Color(0xFFE8F0F8),
+    onSurfaceVariant = Color(0xFF5B6B80),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFAFAFA),
+    surfaceContainer = Color(0xFFE8F0F8),
+    surfaceContainerHigh = Color(0xFFDCE8F5),
+    surfaceContainerHighest = Color(0xFFD0DEF0),
+    outline = Color(0xFFDBEAFE),
+    outlineVariant = Color(0xFFE8F0F8),
+    error = Color(0xFFDC2626),
+    onError = Color.White
 )
 
-private val GreenScheme = darkColorScheme(
-    primary = Color(0xFF3DDC97),
-    onPrimary = Color(0xFF052E1B),
-    primaryContainer = Color(0xFF065F46),
-    onPrimaryContainer = Color(0xFFD1FAE5),
-    secondary = Color(0xFF8FD8B0),
-    onSecondary = Color(0xFF052E1B),
-    secondaryContainer = Color(0xFF123524),
-    onSecondaryContainer = Color(0xFFD1FAE5),
-    tertiary = Color(0xFF5EA8FF),
-    onTertiary = Color(0xFF001D35),
-    tertiaryContainer = Color(0xFF0B3D91),
-    onTertiaryContainer = Color(0xFFD3E3FD),
-    background = Color(0xFF04170E),
-    onBackground = Color(0xFFE3F5EA),
-    surface = Color(0xFF0A2417),
-    onSurface = Color(0xFFE3F5EA),
-    surfaceVariant = Color(0xFF123524),
-    onSurfaceVariant = Color(0xFF9DBFA9),
-    surfaceContainerLowest = Color(0xFF02100A),
-    surfaceContainerLow = Color(0xFF071C12),
-    surfaceContainer = Color(0xFF0D2A1B),
-    surfaceContainerHigh = Color(0xFF123524),
-    surfaceContainerHighest = Color(0xFF17402D),
-    outline = Color(0xFF2C5A40),
-    outlineVariant = Color(0xFF123524),
-    error = Color(0xFFFF8A80),
-    onError = Color(0xFF3B0A0A)
+/** Hijau di video: latar PUTIH + aksen hijau (bukan latar gelap). */
+private val GreenScheme = lightColorScheme(
+    primary = Color(0xFF16A34A),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCFCE7),
+    onPrimaryContainer = Color(0xFF14532D),
+    secondary = Color(0xFF22C55E),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE9F7EF),
+    onSecondaryContainer = Color(0xFF14532D),
+    tertiary = Color(0xFFF43F3F),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFF0F0),
+    onTertiaryContainer = Color(0xFFB91C1C),
+    background = Color(0xFFFAFAFA),
+    onBackground = Color(0xFF111111),
+    surface = Color.White,
+    onSurface = Color(0xFF111111),
+    surfaceVariant = Color(0xFFE9F7EF),
+    onSurfaceVariant = Color(0xFF5B7B65),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFAFAFA),
+    surfaceContainer = Color(0xFFE9F7EF),
+    surfaceContainerHigh = Color(0xFFDDF0E4),
+    surfaceContainerHighest = Color(0xFFD2E9DA),
+    outline = Color(0xFFDCFCE7),
+    outlineVariant = Color(0xFFE9F7EF),
+    error = Color(0xFFDC2626),
+    onError = Color.White
 )
 
-private val PinkScheme = darkColorScheme(
-    primary = Color(0xFFFF7AB8),
-    onPrimary = Color(0xFF3B0A24),
-    primaryContainer = Color(0xFF9D174D),
-    onPrimaryContainer = Color(0xFFFBCFE8),
-    secondary = Color(0xFFF9A8D4),
-    onSecondary = Color(0xFF3B0A24),
-    secondaryContainer = Color(0xFF3D1226),
-    onSecondaryContainer = Color(0xFFFBCFE8),
-    tertiary = Color(0xFF5EA8FF),
-    onTertiary = Color(0xFF001D35),
-    tertiaryContainer = Color(0xFF0B3D91),
-    onTertiaryContainer = Color(0xFFD3E3FD),
-    background = Color(0xFF1F0714),
-    onBackground = Color(0xFFFDE7F3),
-    surface = Color(0xFF2E0C1E),
-    onSurface = Color(0xFFFDE7F3),
-    surfaceVariant = Color(0xFF3D1226),
-    onSurfaceVariant = Color(0xFFE8A8C8),
-    surfaceContainerLowest = Color(0xFF150410),
-    surfaceContainerLow = Color(0xFF24091A),
-    surfaceContainer = Color(0xFF331022),
-    surfaceContainerHigh = Color(0xFF3D1226),
-    surfaceContainerHighest = Color(0xFF4A1730),
-    outline = Color(0xFF6B2D47),
-    outlineVariant = Color(0xFF3D1226),
-    error = Color(0xFFFF8A80),
-    onError = Color(0xFF3B0A0A)
+/** Pink di video: latar PUTIH + aksen pink (bukan latar gelap). */
+private val PinkScheme = lightColorScheme(
+    primary = Color(0xFFDB2777),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFCE7F3),
+    onPrimaryContainer = Color(0xFF831843),
+    secondary = Color(0xFFEC4899),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFDF2F8),
+    onSecondaryContainer = Color(0xFF831843),
+    tertiary = Color(0xFFF43F3F),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFF0F0),
+    onTertiaryContainer = Color(0xFFB91C1C),
+    background = Color(0xFFFAFAFA),
+    onBackground = Color(0xFF111111),
+    surface = Color.White,
+    onSurface = Color(0xFF111111),
+    surfaceVariant = Color(0xFFFDF2F8),
+    onSurfaceVariant = Color(0xFF7B5B6B),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFAFAFA),
+    surfaceContainer = Color(0xFFFDF2F8),
+    surfaceContainerHigh = Color(0xFFF9E3EF),
+    surfaceContainerHighest = Color(0xFFF5D5E6),
+    outline = Color(0xFFFCE7F3),
+    outlineVariant = Color(0xFFFDF2F8),
+    error = Color(0xFFDC2626),
+    onError = Color.White
 )
 
 fun colorSchemeFor(theme: AppTheme): ColorScheme = when (theme) {
@@ -183,12 +229,12 @@ fun colorSchemeFor(theme: AppTheme): ColorScheme = when (theme) {
     AppTheme.PINK -> PinkScheme
 }
 
-/** Tipografi: judul besar ekstra tebal seperti di video, body rapi. */
+/** Tipografi: judul layar ExtraBold besar seperti headline video. */
 private val MuseTalkTypography = Typography(
     headlineLarge = TextStyle(
         fontWeight = FontWeight.ExtraBold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
         letterSpacing = (-0.5).sp
     ),
     headlineMedium = TextStyle(
@@ -245,7 +291,7 @@ private val MuseTalkTypography = Typography(
     )
 )
 
-/** Bentuk: semua sudut besar dan pill, sesuai video. */
+/** Bentuk: kartu bersudut besar, semua kontrol pill, sesuai video. */
 private val MuseTalkShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
