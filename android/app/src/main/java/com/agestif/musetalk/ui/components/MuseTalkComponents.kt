@@ -2,6 +2,7 @@ package com.agestif.musetalk.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,35 +28,64 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.agestif.musetalk.data.AppTheme
+import com.agestif.musetalk.data.ChatMessage
+import com.agestif.musetalk.data.Member
+import com.agestif.musetalk.data.SummaryBuilder
+import com.agestif.musetalk.data.parseIso
+import com.agestif.musetalk.ui.theme.VideoPalette
 import com.agestif.musetalk.ui.theme.colorSchemeFor
 
 /**
- * Komponen bersama Muse Talk — bahasa desain video referensi:
- * kartu bersudut besar + border halus, field berisi (tanpa outline kasar),
- * tombol pill, chip pill, avatar huruf, badge platform, swatch tema mini.
+ * Komponen bersama Muse Talk — JIPLAKAN video referensi "Muse Talk" by Ler
+ * (lihat VIDEO_DESIGN_SPEC.md):
+ * - Kartu putih, sudut besar (20dp), bayangan lembut, TANPA border.
+ * - Panel dalam: abu sangat muda #F0F0F0 (surfaceVariant), tanpa border.
+ * - Tombol aksi: pill hitam isi, teks putih. Sekunder: outline abu, pill.
+ * - @mention di teks: highlight kuning pucat. Dot online hijau.
  * Hanya tampilan; tidak ada logika bisnis di sini.
  */
 
-/** Gradasi latar layar: atas sedikit lebih terang, bawah latar utama. Memberi depth. */
+/** Judul layar ala video: ExtraBold besar + subjudul abu. */
 @Composable
-fun screenBackgroundBrush(): Brush {
-    val scheme = MaterialTheme.colorScheme
-    return Brush.verticalGradient(
-        listOf(scheme.surface.copy(alpha = 0.55f), scheme.background)
-    )
+fun ScreenTitle(
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier) {
+        Text(title, style = MaterialTheme.typography.headlineLarge)
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
-/** Kartu section: permukaan tema, sudut 20dp, border halus, bayangan lembut. */
+/** Kartu section: permukaan tema, sudut 20dp, bayangan lembut, tanpa border. */
 @Composable
 fun SectionCard(
     modifier: Modifier = Modifier,
@@ -64,7 +95,6 @@ fun SectionCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(Modifier.padding(16.dp)) { content() }
@@ -228,26 +258,72 @@ fun AvatarCircle(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
         Text(
             initial,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
 
-/** Badge platform kecil (YOUTUBE merah, TIKTOK adaptif, dst), huruf kapital tebal. */
+/** Dot online hijau / abu (video: hijau #35A366). */
+@Composable
+fun StatusDot(
+    online: Boolean,
+    size: Dp = 8.dp,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(
+                if (online) VideoPalette.GreenOnline
+                else MaterialTheme.colorScheme.outline
+            )
+    )
+}
+
+/** Dot warna anggota (warna stabil per nama, hue dari video). */
+@Composable
+fun MemberDot(
+    name: String,
+    size: Dp = 8.dp,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(VideoPalette.memberColor(name))
+    )
+}
+
+/** Teks "aktif N mnt lalu" dari lastSeen ISO-8601. */
+fun lastSeenText(lastSeen: String?): String {
+    if (lastSeen.isNullOrBlank()) return "offline"
+    val seen = parseIso(lastSeen)
+    if (seen <= 0L) return "offline"
+    val mins = ((System.currentTimeMillis() - seen) / 60_000L).coerceAtLeast(0L)
+    return when {
+        mins < 1L -> "baru saja"
+        mins < 60L -> "aktif $mins mnt lalu"
+        else -> "aktif ${mins / 60} jam lalu"
+    }
+}
+
+/** Badge platform kecil (YOUTUBE merah, TIKTOK hitam/putih adaptif), huruf kapital tebal. */
 @Composable
 fun PlatformBadge(platform: String?, modifier: Modifier = Modifier) {
     val p = (platform ?: "?").lowercase()
     val bg: Color
     val fg: Color
     when (p) {
-        "youtube" -> { bg = Color(0xFFE5484D); fg = Color.White }
-        "tiktok" -> { bg = MaterialTheme.colorScheme.primary; fg = MaterialTheme.colorScheme.onPrimary }
+        "youtube" -> { bg = VideoPalette.YoutubeRed; fg = Color.White }
+        "tiktok" -> { bg = MaterialTheme.colorScheme.onSurface; fg = MaterialTheme.colorScheme.surface }
         "instagram" -> { bg = Color(0xFFC13584); fg = Color.White }
         "facebook" -> { bg = Color(0xFF1877F2); fg = Color.White }
         else -> { bg = MaterialTheme.colorScheme.secondaryContainer; fg = MaterialTheme.colorScheme.onSecondaryContainer }
@@ -267,7 +343,10 @@ fun PlatformBadge(platform: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** Swatch tema ala video: kartu mini berisi 3 garis warna tema + label di bawah. */
+/**
+ * Swatch tema ala video: kartu mini berisi 3 garis warna tema + label di
+ * bawah, centang di pojok kanan atas kalau terpilih.
+ */
 @Composable
 fun ThemeSwatch(
     theme: AppTheme,
@@ -278,34 +357,51 @@ fun ThemeSwatch(
 ) {
     val scheme = colorSchemeFor(theme)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(
-            onClick = onClick,
-            shape = RoundedCornerShape(16.dp),
-            color = scheme.surface,
-            border = BorderStroke(
-                if (selected) 2.dp else 1.dp,
-                if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.outline
-            ),
-            modifier = Modifier.size(64.dp)
-        ) {
-            Column(
-                Modifier.padding(12.dp),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(5.dp)
+        Box(Modifier.size(width = 64.dp, height = 76.dp)) {
+            Surface(
+                onClick = onClick,
+                shape = RoundedCornerShape(16.dp),
+                color = scheme.surface,
+                border = BorderStroke(
+                    if (selected) 2.dp else 1.dp,
+                    if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.outline
+                ),
+                modifier = Modifier.size(width = 64.dp, height = 76.dp)
             ) {
+                Column(
+                    Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth(0.75f).height(6.dp)
+                            .clip(RoundedCornerShape(3.dp)).background(scheme.primary)
+                    )
+                    Box(
+                        Modifier.fillMaxWidth(0.95f).height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(scheme.onSurfaceVariant.copy(alpha = 0.55f))
+                    )
+                    Box(
+                        Modifier.fillMaxWidth(0.55f).height(6.dp)
+                            .clip(RoundedCornerShape(3.dp)).background(scheme.tertiary)
+                    )
+                }
+            }
+            if (selected) {
                 Box(
-                    Modifier.fillMaxWidth(0.75f).height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)).background(scheme.primary)
-                )
-                Box(
-                    Modifier.fillMaxWidth(0.95f).height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(scheme.onSurfaceVariant.copy(alpha = 0.55f))
-                )
-                Box(
-                    Modifier.fillMaxWidth(0.55f).height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)).background(scheme.tertiary)
-                )
+                    Modifier.size(22.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                        .align(Alignment.TopEnd),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "✓",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -315,6 +411,92 @@ fun ThemeSwatch(
             color = if (selected) MaterialTheme.colorScheme.onSurface
             else MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+/** Preview mini-chat untuk layar "Tema & warna" (seperti di video). */
+@Composable
+fun ThemePreviewCard(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "M",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("Muse Talk", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "4 anggota",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Diorama Cerita & Angker Story",
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+            )
+            Surface(
+                shape = RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Text(
+                    "Kawah Ijen tayang 09.00",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        "Yura Klip",
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(end = 4.dp, bottom = 4.dp)
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            "Siap, Part 12 nyusul",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "Ketik pesan...",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)
+                )
+            }
+        }
     }
 }
 
@@ -367,7 +549,7 @@ fun EmptyState(
     Column(
         modifier.padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+        verticalArrangement = Arrangement.Center
     ) {
         Box(
             Modifier.size(72.dp)
@@ -402,4 +584,310 @@ fun MiniLabel(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
     )
+}
+
+/**
+ * Teks dengan highlight kuning pucat pada @mention (video: "@Yura Klip"
+ * diberi latar kuning di dalam teks pesan).
+ */
+@Composable
+fun MentionText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    color: Color = MaterialTheme.colorScheme.onSurface
+) {
+    val annotated = remember(text) {
+        buildAnnotatedString {
+            val regex = Regex("@([A-Za-z0-9_\\-.]+)")
+            var last = 0
+            for (m in regex.findAll(text)) {
+                if (m.range.first > last) append(text.substring(last, m.range.first))
+                withStyle(
+                    SpanStyle(
+                        background = VideoPalette.YellowHighlight,
+                        color = Color(0xFF111111)
+                    )
+                ) { append(m.value) }
+                last = m.range.last + 1
+            }
+            if (last < text.length) append(text.substring(last))
+        }
+    }
+    Text(annotated, modifier = modifier, style = style, color = color)
+}
+
+/** Teks dengan highlight kuning pada kata yang cocok dengan [query] (Cari). */
+@Composable
+fun HighlightText(
+    text: String,
+    query: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    color: Color = MaterialTheme.colorScheme.onSurface
+) {
+    val annotated = remember(text, query) {
+        if (query.isBlank()) {
+            buildAnnotatedString { append(text) }
+        } else {
+            buildAnnotatedString {
+                val lower = text.lowercase()
+                val q = query.lowercase()
+                var idx = 0
+                var pos = lower.indexOf(q, idx)
+                while (pos >= 0) {
+                    if (pos > idx) append(text.substring(idx, pos))
+                    withStyle(
+                        SpanStyle(
+                            background = VideoPalette.YellowHighlight,
+                            color = Color(0xFF111111)
+                        )
+                    ) { append(text.substring(pos, pos + q.length)) }
+                    idx = pos + q.length
+                    pos = lower.indexOf(q, idx)
+                }
+                if (idx < text.length) append(text.substring(idx))
+            }
+        }
+    }
+    Text(annotated, modifier = modifier, style = style, color = color)
+}
+
+/**
+ * Bar input chat ala video: tombol "+" lingkaran, field pill abu,
+ * tombol kirim lingkaran hitam dengan "▶" putih.
+ */
+@Composable
+fun ChatInputBar(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onSend: () -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Ketik pesan...",
+    showPlus: Boolean = true,
+    onPlusClick: () -> Unit = {},
+    sendEnabled: Boolean = true
+) {
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (showPlus) {
+            Surface(
+                onClick = onPlusClick,
+                shape = CircleShape,
+                color = Color.Transparent,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("+", style = MaterialTheme.typography.titleLarge)
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+        }
+        Surface(
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            TextField(
+                value = value,
+                onValueChange = onValueChange,
+                placeholder = { Text(placeholder) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = false,
+                maxLines = 4,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent
+                )
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Surface(
+            onClick = { if (sendEnabled) onSend() },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(48.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("▶", style = MaterialTheme.typography.titleLarge)
+            }
+        }
+    }
+}
+
+/**
+ * Panel "Status Muse" ala video: kartu abu berisi daftar anggota +
+ * status online. Ketuk baris anggota = buka DM. Header bisa diciutkan.
+ */
+@Composable
+fun StatusMuseCard(
+    members: List<Member>,
+    myName: String,
+    onMemberClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val others = members.filter { it.name != myName }
+    if (others.isEmpty()) return
+    var expanded by remember { mutableStateOf(true) }
+    val onlineCount = others.count { SummaryBuilder.isOnline(it) }
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Surface(
+                onClick = { expanded = !expanded },
+                color = Color.Transparent,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Status Muse",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "$onlineCount online",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        if (expanded) "  ▾" else "  ▸",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (expanded) {
+                Spacer(Modifier.height(10.dp))
+                for (m in others) {
+                    val online = SummaryBuilder.isOnline(m)
+                    Surface(
+                        onClick = { onMemberClick(m.name) },
+                        color = Color.Transparent,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            Modifier.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AvatarCircle(name = m.name, size = 36.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                m.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatusDot(online, size = 8.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                if (online) "online" else lastSeenText(m.lastSeen),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (online) VideoPalette.GreenOnline
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Bubble chat ala video: kiri (agen) kartu putih bayangan lembut + avatar,
+ * nama pengirim tebal di atas pesan; kanan (milikku) abu muda, tanpa nama.
+ * @mention di dalam teks di-highlight kuning. Tanpa jam di bubble.
+ */
+@Composable
+fun ChatBubble(
+    msg: ChatMessage,
+    isMine: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val bubbleShape = if (isMine) {
+        RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)
+    } else {
+        RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp)
+    }
+    val bg = if (isMine) MaterialTheme.colorScheme.surfaceVariant
+    else MaterialTheme.colorScheme.surface
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (!isMine) {
+            AvatarCircle(name = msg.from ?: "?", size = 32.dp)
+            Spacer(Modifier.width(8.dp))
+        }
+        Surface(
+            shape = bubbleShape,
+            color = bg,
+            shadowElevation = if (isMine) 0.dp else 2.dp,
+            modifier = Modifier.widthIn(max = 300.dp)
+        ) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                if (!isMine) {
+                    Text(msg.from ?: "?", style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.height(2.dp))
+                }
+                MentionText(msg.text ?: "")
+            }
+        }
+    }
+}
+
+/** Baris thread DM di tab Anggota: avatar + nama + preview + jam. */
+@Composable
+fun DmListRow(
+    peerName: String,
+    preview: String?,
+    timeText: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp
+    ) {
+        Row(
+            Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AvatarCircle(name = peerName, size = 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(peerName, style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    preview ?: "Belum ada pesan.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!timeText.isNullOrBlank()) {
+                Text(
+                    timeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
 }
