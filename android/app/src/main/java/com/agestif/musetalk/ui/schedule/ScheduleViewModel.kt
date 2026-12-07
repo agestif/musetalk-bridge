@@ -36,7 +36,7 @@ class ScheduleViewModel(private val repo: BridgeRepository) : ViewModel() {
         }
     }
 
-    fun addSlot(day: Int, time: String, title: String, channel: String) {
+    fun addSlot(day: Int, time: String, title: String, channel: String, status: String = "terjadwal") {
         val s = settings ?: return
         if (title.isBlank() || time.isBlank()) return
         val slot = ScheduleSlot(
@@ -44,7 +44,8 @@ class ScheduleViewModel(private val repo: BridgeRepository) : ViewModel() {
             day = day.coerceIn(0, 6),
             time = time.trim(),
             title = title.trim(),
-            channel = channel.trim().ifBlank { null }
+            channel = channel.trim().ifBlank { null },
+            status = status.trim().lowercase().ifBlank { "terjadwal" }
         )
         save(_slots.value + slot)
     }
