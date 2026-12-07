@@ -48,6 +48,11 @@ jobs:
           yes | "$CMDLINE" --licenses || true
           "$CMDLINE" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
+      - name: Grant execute permission for gradlew
+        # File yang di-upload lewat GitHub web UI kehilangan bit executable
+        # (gradlew jadi mode 100644), jadi ./gradlew ditolak "Permission denied".
+        run: chmod +x gradlew
+
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
 
