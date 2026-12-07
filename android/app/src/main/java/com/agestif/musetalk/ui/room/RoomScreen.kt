@@ -1,7 +1,6 @@
 package com.agestif.musetalk.ui.room
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,19 +12,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,25 +33,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.agestif.musetalk.data.ChatMessage
-import com.agestif.musetalk.data.Member
-import com.agestif.musetalk.data.SummaryBuilder
-import com.agestif.musetalk.data.isoToTime
 import com.agestif.musetalk.ui.components.AvatarCircle
+import com.agestif.musetalk.ui.components.ChatBubble
+import com.agestif.musetalk.ui.components.ChatInputBar
 import com.agestif.musetalk.ui.components.EmptyState
 import com.agestif.musetalk.ui.components.MuseButtonText
-import com.agestif.musetalk.ui.components.screenBackgroundBrush
+import com.agestif.musetalk.ui.components.StatusMuseCard
 
 /**
  * Layar ruangan (ai-sdk-ui: optimistic update, auto-scroll hanya kalau
  * sudah di bawah, error dengan retry).
  * Satu ruangan untuk semua agen + Adna. Pesan difilter oleh query pencarian.
- * Tampilan: bubble chat rata kiri/kanan ala video, avatar huruf, baris anggota
- * berupa pill yang bisa di-scroll, input pill + tombol kirim bundar.
+ * Tampilan JIPLAKAN video: panel "Status Muse" (ketuk anggota = buka DM),
+ * bubble chat putih/abu ala video, @mention highlight kuning di teks,
+ * mention picker saat mengetik "@", input pill + tombol kirim bundar hitam.
  * Logika tidak berubah.
  */
 @Composable
-fun RoomScreen(vm: RoomViewModel, onNeedSetup: () -> Unit) {
+fun RoomScreen(vm: RoomViewModel, onNeedSetup: () -> Unit, onOpenDm: (String) -> Unit) {
     val state by vm.state.collectAsState()
     val sending by vm.sending.collectAsState()
     var input by remember { mutableStateOf("") }
@@ -64,7 +58,7 @@ fun RoomScreen(vm: RoomViewModel, onNeedSetup: () -> Unit) {
     when (val s = state) {
         is RoomUiState.NotConfigured -> {
             Box(
-                Modifier.fillMaxSize().background(screenBackgroundBrush()),
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -82,7 +76,7 @@ fun RoomScreen(vm: RoomViewModel, onNeedSetup: () -> Unit) {
         }
         is RoomUiState.Loading -> {
             Box(
-                Modifier.fillMaxSize().background(screenBackgroundBrush()),
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
@@ -90,7 +84,7 @@ fun RoomScreen(vm: RoomViewModel, onNeedSetup: () -> Unit) {
         }
         is RoomUiState.Error -> {
             Box(
-                Modifier.fillMaxSize().background(screenBackgroundBrush()),
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -128,9 +122,24 @@ fun RoomScreen(vm: RoomViewModel, onNeedSetup: () -> Unit) {
                 }
             }
 
-            Column(Modifier.fillMaxSize().background(screenBackgroundBrush())) {
-                // Anggota + status online (pill scroll horizontal).
-                MemberRow(doc.members, doc.members.size)
+            // Mention picker: "@xxx" di ujung input -> daftar @all + anggota cocok.
+            val mentionMatch = Regex("@([A-Za-z0-9_\\-.]*)$").find(input)
+            val fragment = mentionMatch?.groupValues?.getOrNull(1) ?: ""
+            val others = doc.members.filter { it.name != s.myName }
+            val candidates = remember(fragment, others) {
+                val all = listOf("@all") + others.map { "@${it.name}" }
+                if (fragment.isBlank()) all
+                else all.filter { it.contains(fragment, ignoreCase = true) }
+            }
+
+            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                // Panel Status Muse ala video (ketuk anggota = buka DM).
+                StatusMuseCard(
+                    members = doc.members,
+                    myName = s.myName,
+                    onMemberClick = onOpenDm,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
                 if (!s.error.isNullOrBlank()) {
                     Text(
                         "Peringatan: ${s.error}",
@@ -155,179 +164,78 @@ fun RoomScreen(vm: RoomViewModel, onNeedSetup: () -> Unit) {
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)
                     ) {
                         items(messages, key = { it.id }) { msg ->
-                            MessageBubble(msg, isMine = msg.from == s.myName)
+                            ChatBubble(msg, isMine = msg.from == s.myName)
                         }
                     }
+                }
+                // Kartu mention picker di atas input bar.
+                if (mentionMatch != null && candidates.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    ) {
+                        Column(Modifier.padding(vertical = 8.dp)) {
+                            for (c in candidates.take(5)) {
+                                val member = others.firstOrNull { "@${it.name}" == c }
+                                Surface(
+                                    onClick = {
+                                        val prefix = input.substring(0, mentionMatch.range.first)
+                                        input = prefix + c + " "
+                                    },
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (c == "@all") {
+                                            Box(
+                                                Modifier.size(32.dp)
+                                                    .clip(CircleShape)
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    "@",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        } else {
+                                            AvatarCircle(name = c.removePrefix("@"), size = 32.dp)
+                                        }
+                                        Spacer(Modifier.width(10.dp))
+                                        Text(c, style = MaterialTheme.typography.titleSmall)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            if (c == "@all") "semua anggota"
+                                            else member?.role?.ifBlank { null } ?: "Anggota",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                 }
                 // Input pill + tombol kirim bundar (optimistic: input langsung dibersihkan).
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp, MaterialTheme.colorScheme.outlineVariant
-                        )
-                    ) {
-                        TextField(
-                            value = input,
-                            onValueChange = { input = it },
-                            placeholder = { Text("Tulis pesan… (@all / @nama)") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = false,
-                            maxLines = 4,
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                disabledContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                disabledIndicatorColor = Color.Transparent
-                            )
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Surface(
-                        onClick = {
-                            if (input.isNotBlank() && !sending) {
-                                vm.send(input)
-                                input = ""
-                            }
-                        },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("➤", style = MaterialTheme.typography.titleLarge)
+                ChatInputBar(
+                    value = input,
+                    onValueChange = { input = it },
+                    onSend = {
+                        if (input.isNotBlank() && !sending) {
+                            vm.send(input)
+                            input = ""
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MemberRow(members: List<Member>, total: Int) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            "Anggota ($total)",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = 8.dp)
-        )
-        val shown = members.take(6)
-        for (m in shown) {
-            val online = SummaryBuilder.isOnline(m)
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surface,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp, MaterialTheme.colorScheme.outlineVariant
-                ),
-                modifier = Modifier.padding(end = 6.dp)
-            ) {
-                Row(
-                    Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        Modifier.size(8.dp).clip(CircleShape)
-                            .background(
-                                if (online) MaterialTheme.colorScheme.tertiary
-                                else MaterialTheme.colorScheme.outline
-                            )
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        m.name + (if (!m.role.isNullOrBlank()) " · ${m.role}" else ""),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-        }
-        if (members.size > 6) {
-            Text(
-                "+${members.size - 6}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun MessageBubble(msg: ChatMessage, isMine: Boolean) {
-    val bubbleShape = if (isMine) {
-        RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)
-    } else {
-        RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp)
-    }
-    val bg = if (isMine) MaterialTheme.colorScheme.primaryContainer
-    else MaterialTheme.colorScheme.surface
-    val border = if (isMine) null
-    else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
-        verticalAlignment = Alignment.Bottom
-    ) {
-        if (!isMine) {
-            AvatarCircle(name = msg.from ?: "?", size = 32.dp)
-            Spacer(Modifier.width(8.dp))
-        }
-        Surface(
-            shape = bubbleShape,
-            color = bg,
-            border = border,
-            modifier = Modifier.widthIn(max = 300.dp)
-        ) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        msg.from ?: "?",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (isMine) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.primary
-                    )
-                    if (!msg.to.isNullOrBlank() && msg.to != "semua") {
-                        Spacer(Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.tertiaryContainer
-                        ) {
-                            Text(
-                                "@${msg.to}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        isoToTime(msg.ts),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    msg.text ?: "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (isMine) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurface
+                    },
+                    placeholder = "Ketik pesan… (@all / @nama)",
+                    onPlusClick = { input += "@" },
+                    sendEnabled = !sending
                 )
             }
         }
